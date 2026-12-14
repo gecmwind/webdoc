@@ -112,7 +112,7 @@ For one-off site reverse-engineering, capture the whole contract in one pass ins
 4. `browser_debug({action:"network_resources", includeBodies:true, domain:"example.com", includeSubdomains:true})` — full request/response bodies as JSON. Narrow with `requestId` for one large entry, `domain` + `includeSubdomains` for multi-subdomain sites, or `urlContains` / `mimeType` / `type` / `minStatus`.
 5. `browser_debug({action:"network_stop"})` when done.
 
-Bodies are redacted by default (`redactSecrets`, default `true`): credential headers and sensitive field values (password / token / cookie / id_card / name / …) become `[REDACTED]` while the key names stay intact. Set `redactSecrets:false` only when the payload must be reproduced byte for byte. `maxBodyChars` (default 50000, max 500000) caps each body. `multipart/form-data` uploads are reported as field names only — binary content is never returned.
+Bodies are redacted by default (`redactSecrets`, default `true`): credential headers and sensitive field values (password / token / cookie / id_card / real_name / user_name / xingming / idcard / …) become `[REDACTED]` while the key names stay intact. A generic `name` key is **deliberately not redacted** — recruitment-site dictionaries are almost all `{"name":"XX大学"}` shaped, and redacting it would destroy the dictionary data this tool exists to collect. Set `redactSecrets:false` only when the payload must be reproduced byte for byte. `maxBodyChars` (default 50000, max 500000) caps each body. `multipart/form-data` uploads are reported as field names only — binary content is never returned.
 
 ## Optional advanced tasks and workflows
 
