@@ -11,7 +11,15 @@ import { RESPONSE_SENSITIVE_FIELDS } from "./api-command-types.js";
 export const REDACTED = "[REDACTED]";
 
 export const NETWORK_EXTRA_SENSITIVE_FIELDS: readonly string[] = [
-  "name", "user_name", "userName", "real_name", "idcard", "id_card_no",
+  // 人名/姓名的**明确**字段名。
+  // ⚠️ 刻意**不含**泛化的 "name"：招聘站的字典项名称几乎都叫 name —— 国网的院校库、
+  // 专业库、22+ 套下拉都是这个形态（{"name":"XX大学"}）。脱敏它会让 site_dict_map.dict_name
+  // 全变 [REDACTED]，字典直接采不成，探测工具的主要用途就废了。
+  // 国网简历页姓名字段的真实接口字段名待阶段 2 实测，确认后再按站点精确追加。
+  "real_name", "user_name", "userName", "xingming", "candidate_name",
+  "applicant_name", "person_name", "full_name",
+  // 证件号（身份证/学号等）：一律脱敏
+  "idcard", "id_card_no", "idcardno", "identity_card",
 ];
 
 export const NETWORK_SENSITIVE_FIELDS: readonly string[] = Array.from(

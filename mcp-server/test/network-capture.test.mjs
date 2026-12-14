@@ -24,9 +24,24 @@ test("敏感字段清单复用既有黑名单并追加实名类字段", () => {
   for (const field of ["password", "token", "secret", "authorization", "cookie", "session", "csrf", "xsrf", "phone", "email", "id_card"]) {
     assert.ok(NETWORK_SENSITIVE_FIELDS.includes(field), `既有黑名单字段必须保留: ${field}`);
   }
-  for (const field of ["name", "user_name", "userName", "real_name", "idcard"]) {
+  for (const field of ["real_name", "user_name", "userName", "xingming", "idcard"]) {
     assert.ok(NETWORK_SENSITIVE_FIELDS.includes(field), `实名类字段必须追加: ${field}`);
   }
+});
+
+test("泛化的 name 键不脱敏（字典项名称必须可见），明确人名/证件号仍脱敏", () => {
+  // 真机冒烟发现：泛化 name 会把模型名/字典项名整片打成 [REDACTED]，
+  // 国网的院校库/专业库大字典将无法采集（site_dict_map.dict_name 拿不到）。
+  const body = JSON.stringify([{ app: "minimax", name: "claude-sonnet-4", calls: 12 }]);
+  const out = JSON.parse(redactBodyText(body, "application/json"));
+  assert.equal(out[0].name, "claude-sonnet-4", "字典项/模型名必须保留");
+  assert.equal(out[0].app, "minimax");
+
+  const person = JSON.stringify({ real_name: "张三", id_card: "310101199001011234", user_name: "李四" });
+  const masked = JSON.parse(redactBodyText(person, "application/json"));
+  assert.equal(masked.real_name, REDACTED);
+  assert.equal(masked.id_card, REDACTED);
+  assert.equal(masked.user_name, REDACTED);
 });
 
 test("数值入参越界自动收敛，非数字回落默认值", () => {
@@ -78,13 +93,13 @@ test("凭据头脱敏：命中即整值替换，业务头原样保留", () => {
 
 test("请求体脱敏：JSON 深度替换、表单按键替换、键名完整保留", () => {
   const json = JSON.stringify({
-    user: { name: "张三", id_card: "310101199001011234" },
+    user: { real_name: "张三", id_card: "310101199001011234" },
     password: "p@ss",
     nested: { token: "tk", keep: "ok" },
   });
   const out = JSON.parse(redactBodyText(json, "application/json;charset=UTF-8"));
   assert.equal(out.password, REDACTED);
-  assert.equal(out.user.name, REDACTED);
+  assert.equal(out.user.real_name, REDACTED);
   assert.equal(out.user.id_card, REDACTED);
   assert.equal(out.nested.token, REDACTED);
   assert.equal(out.nested.keep, "ok", "非敏感字段必须保留原文");
@@ -149,7 +164,7 @@ test("资源整形：头脱敏、体脱敏、multipart 字段名、响应体截�
     type: "XHR",
     requestHeaders: { "content-type": "application/json", cookie: "s=1" },
     responseHeaders: { "content-type": "application/json" },
-    postData: JSON.stringify({ name: "张三", id_card: "310101199001011234", field: "x" }),
+    postData: JSON.stringify({ real_name: "张三", id_card: "310101199001011234", field: "x" }),
     responseBody: JSON.stringify({ retcode: "200", data: { token: "tk" } }),
     responseBodyBytes: 42,
     responseBodyTruncated: false,
@@ -157,7 +172,7 @@ test("资源整形：头脱敏、体脱敏、multipart 字段名、响应体截�
   const out = prepareNetworkResource(resource, { redact: true, maxBodyChars: 50000 });
   assert.equal(out.requestHeaders.cookie, REDACTED);
   assert.equal(out.requestHeaders["content-type"], "application/json");
-  assert.equal(JSON.parse(out.postData).name, REDACTED);
+  assert.equal(JSON.parse(out.postData).real_name, REDACTED);
   assert.equal(JSON.parse(out.postData).id_card, REDACTED);
   assert.equal(JSON.parse(out.postData).field, "x");
   assert.equal(JSON.parse(out.responseBody).data.token, REDACTED);
@@ -165,7 +180,7 @@ test("资源整形：头脱敏、体脱敏、multipart 字段名、响应体截�
   assert.equal(out.responseBodyTruncated, false);
 
   const plain = prepareNetworkResource(resource, { redact: false, maxBodyChars: 50000 });
-  assert.equal(JSON.parse(plain.postData).name, "张三", "显式关闭脱敏时原样返回");
+  assert.equal(JSON.parse(plain.postData).real_name, "张三", "显式关闭脱敏时原样返回");
 
   const short = prepareNetworkResource(resource, { redact: true, maxBodyChars: 10 });
   assert.equal(short.postData.length, 10);
