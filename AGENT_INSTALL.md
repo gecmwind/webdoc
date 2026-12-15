@@ -1,7 +1,7 @@
-# WebPilot AI Agent 一键安装与使用手册（网申取证增强版）
+# WebPilot AI Agent 一键安装与使用手册（站点取证增强版）
 
 > **给 AI Agent 的阅读说明**：当用户把本仓库丢给你并说「帮我装一下 WebPilot / 配一下这个 MCP」时，请**严格按本文档 Step 1 → Step 5 顺序执行**。
-> - **核心铁律 1（禁止装老版 npm）**：本分支包含网申定制增强（`captureResponseBody` 完整请求/响应体采集、跨子域过滤、`form_schema` 整页表单与下拉字典快照、去除泛化 `name` 误脱敏），公开 npm 上的 `webpilot-mcp-server` **不包含这些能力**。**必须从本仓库 `mcp-server/` 源码编译并指向本地 `dist/server.js`**，不要执行 `npm install -g webpilot-mcp-server`。
+> - **核心铁律 1（禁止装老版 npm）**：本分支包含站点蓝图探测增强（`captureResponseBody` 完整请求/响应体采集、跨子域过滤、`form_schema` 整页表单与下拉字典快照、去除泛化 `name` 误脱敏），旧版公开 npm 包 `webpilot-mcp-server` 可能尚未包含这些能力。**必须从本仓库 `mcp-server/` 源码编译并指向本地 `dist/server.js`**，不要执行 `npm install -g webpilot-mcp-server`。
 > - **核心铁律 2（增量写入配置）**：修改用户 MCP 配置文件时，**只增量添加/更新 `webpilot` 这一项**，严禁覆盖或清空用户已配置的其他 MCP Server。
 > - **核心铁律 3（明确人机分工）**：Step 1~3 由 Agent 自动完成；Step 4（Chrome 加载本地扩展）无法通过命令行完成，必须暂停并给出精准目录路径让用户手动操作 3 下；用户确认后执行 Step 5 验收。
 
@@ -24,7 +24,7 @@
    ```
 3. 确认编译产物存在：
    - `<REPO_ROOT>/mcp-server/dist/server.js`（必须存在且非空）
-   - （可选自检）`npm test` 应全绿（含本次网申探测增强单测）
+   - （可选自检）`npm test` 应全绿（含站点探测增强单测）
 
 ---
 
@@ -106,19 +106,19 @@ Agent 完成 Step 1~3 后，**把本机真实绝对路径打印给用户**，请
 
 ---
 
-## Step 6：日常使用指南（招聘站取证标准流程）
+## Step 6：日常使用指南（站点蓝图取证标准流程）
 
 ### 定位与红线（请务必遵守）
-- **WebPilot 是开发期「前端取证眼睛」，不是线上「自动投递执行器」**：负责帮 AI 从用户已登录的有头 Chrome 里抓齐目标站的 **JS bundle、完整请求/响应报文、跨子域接口与整页表单/下拉字典**；拿到接口契约后，自动登录与批量填表逻辑请写到业务项目的 Playwright/沙箱适配器中。
-- **脱敏蓝图绝不入 git**：默认 `redactSecrets=true` 会自动把 `password / token / cookie / id_card / real_name / ...` 打码为 `[REDACTED]`（刻意保留泛化 `name` 以免破坏院校/专业字典），但导出到本地的蓝图文件仍禁止提交到仓库。
+- **WebPilot 是开发期「前端取证眼睛」，不是线上「无人值守执行器」**：负责帮 AI 从用户已登录的有头 Chrome 里抓齐目标站的 **JS bundle、完整请求/响应报文、跨子域接口与整页表单/下拉字典**；拿到接口契约后，自动化执行逻辑请写到业务侧执行器中。
+- **脱敏蓝图绝不入 git**：默认 `redactSecrets=true` 会自动把 `password / token / cookie / id_card / real_name / ...` 打码为 `[REDACTED]`（刻意保留泛化 `name` 以免破坏字典项名），但导出到本地的蓝图文件仍禁止提交到仓库。
 
 ### 标准 4 步取证流程（可直接作为提示词模板）
 
-1. 用户先在自己的 Chrome 中手动登录目标网站并打开简历/业务页。
+1. 用户先在自己的 Chrome 中手动登录目标网站并打开业务/表单页。
 2. 开启带响应体采集并**强制绕过缓存刷新**（⚠️ 不带 `bypassCache: true` 时命中缓存的资源可能拿不到响应体）：
    - `browser_debug({ action: "network_start", captureResponseBody: true, maxBodyBytes: 2097152 })`
    - `browser_page({ action: "reload", bypassCache: true })`
-3. 用户在页面里点开下拉框或保存 1 个草稿模块（高危不可逆站**严禁点最终确认/投递**）。
+3. 用户在页面里点开下拉框或保存 1 个表单模块（高危不可逆操作**严禁点击最终提交**）。
 4. 导出整页表单结构与完整接口报文并停止采集：
    - `browser_read({ action: "form_schema", includeHidden: true })`
    - `browser_debug({ action: "network_resources", includeBodies: true, domain: "<目标主域>", includeSubdomains: true })`
@@ -129,6 +129,6 @@ Agent 完成 Step 1~3 后，**把本机真实绝对路径打印给用户**，请
 | 现象 | 原因 | 正确处理 |
 |------|------|----------|
 | 刷新后 `network_resources` 响应体为空 | 命中了浏览器缓存 | 刷新时务必传 `reload({ bypassCache: true })` |
-| `browser_debug(evaluate)` 报 CSP `unsafe-eval` 错误 | 目标站（如国网）开启严格 CSP | 不要硬走 `evaluate`；优先通过 `network_resources(includeBodies:true)` 抓前端 JS bundle 静态分析 |
+| `browser_debug(evaluate)` 报 CSP `unsafe-eval` 错误 | 目标站开启了严格 CSP | 不要硬走 `evaluate`；优先通过 `network_resources(includeBodies:true)` 抓前端 JS bundle 静态分析 |
 | 报错「no browser connection」 | 扩展未连接或未刷新 | 打开 Chrome WebPilot 弹窗点 **Connect**；如刚拉过新代码，先去 `chrome://extensions/` 点 **重新加载** |
 | 工具里找不到 `form_schema` | 误装了公版 npm 或未重新编译 | 检查 MCP 配置是否指向本地 `<REPO_ROOT>/mcp-server/dist/server.js`，并重新执行 `cd mcp-server && npm run build` |

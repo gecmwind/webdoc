@@ -1,6 +1,6 @@
 # WebPilot MVP
 
-> **AI Agent 一键安装与网申取证使用指南（中文）**：如果直接把本项目交给 AI Agent 安装，请让 Agent 优先阅读 **[AGENT_INSTALL.md](./AGENT_INSTALL.md)**（务必从 `mcp-server/` 源码编译，不要装不含本分支增强能力的老版 npm）。
+> **AI Agent 一键安装与站点取证使用指南（中文）**：如果直接把本项目交给 AI Agent 安装，请让 Agent 优先阅读 **[AGENT_INSTALL.md](./AGENT_INSTALL.md)**（请从 `mcp-server/` 源码编译，以确保包含本分支的站点蓝图探测增强能力）。
 
 WebPilot lets an MCP-compatible AI client control Chrome through a locally installed extension.
 
